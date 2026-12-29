@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Demain fut hier</title>
+    <meta name="claude:search" content="Demain fut hier, jeu de game jam dans le navigateur. Pour l'instant un banc d'essai du moteur : un ou deux ronds de couleur se déplacent sur une grille au clavier, à la manette ou au doigt." />
+    <meta name="description" content="Demain fut hier : jeu de game jam, dans le navigateur." />
+    <meta name="theme-color" content="#18262c" />
+    <link rel="icon" href="./icone.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <canvas id="stage" aria-label="Le jeu"></canvas>
+
+    <section id="menu">
+      <h1>Demain fut hier</h1>
+      <p class="small">Banc d'essai du moteur</p>
+      <div class="ways">
+        <button id="play-alone" class="big">Jouer seul</button>
+        <button id="play-together">À deux sur ce clavier</button>
+        <button id="invite">Inviter un ami</button>
+        <div id="mine" hidden><output id="my-code"></output><button id="copy">Copier le lien</button></div>
+        <form id="join">
+          <input id="code" placeholder="Code d'un ami" aria-label="Code d'un ami" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+          <button>Rejoindre</button>
+        </form>
+      </div>
+      <p id="menu-text" role="status"></p>
+      <p class="small">Bouger : ZQSD ou flèches. Agir : espace ou Entrée. Autre action : E ou Maj droite. Pause : P. À deux : ZQSD, espace et E contre flèches, Entrée et Maj droite.</p>
+    </section>
+
+    <section id="paused" hidden><h1>Pause</h1><button id="resume" class="big">Reprendre</button></section>
+
+    <div id="pad">
+      <div><button data-key="left" aria-label="Gauche">←</button><button data-key="up" aria-label="Haut">↑</button><button data-key="down" aria-label="Bas">↓</button><button data-key="right" aria-label="Droite">→</button></div>
+      <div><button data-key="alt">B</button><button data-key="act">A</button></div>
+    </div>
+
+    <nav><span id="version"></span><button id="quit" hidden>Quitter</button><button id="pause" hidden>Pause</button><button id="sound">Son : oui</button></nav>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

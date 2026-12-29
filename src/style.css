@@ -1,0 +1,30 @@
+/* Habillage provisoire, à remplacer quand l'univers du jeu sera choisi. */
+:root { --night: #18262c; --sheet: #f2e8d0; --ink: #22343c; --warm: #f0a04b; color: var(--ink); font: 18px/1.4 system-ui, sans-serif; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; overflow: hidden; }
+body { display: grid; place-items: center; background: var(--night); touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+#stage { display: block; }
+button, input { font: inherit; color: inherit; background: #fffaf0; border: 2px solid var(--ink); border-radius: 8px; padding: 8px 16px; min-height: 44px; }
+button { cursor: pointer; }
+button:hover { background: #ffe3bd; }
+:focus-visible { outline: 3px solid #b85c12; outline-offset: 2px; }
+.big { background: var(--warm); font-weight: 700; }
+#menu, #paused { position: fixed; inset: 0; margin: auto; width: min(560px, 94vw); height: fit-content; max-height: 96dvh; overflow: auto; padding: 24px; text-align: center; background: var(--sheet); border-radius: 14px; }
+h1 { margin: 0 0 4px; font-size: clamp(34px, 9vw, 52px); line-height: 1.05; }
+.ways { display: grid; gap: 10px; justify-items: center; margin-top: 16px; }
+#join { display: flex; gap: 8px; }
+#code { width: 10em; min-width: 0; text-transform: uppercase; user-select: text; -webkit-user-select: text; }
+#code::placeholder { text-transform: none; }
+#mine { display: flex; align-items: center; gap: 14px; }
+#my-code { font-size: 32px; font-weight: 700; letter-spacing: 2px; user-select: all; -webkit-user-select: all; }
+#menu-text { min-height: 1.4em; margin: 10px 0; }
+.small { margin: 0; font-size: 15px; }
+nav { position: fixed; top: 8px; right: 8px; display: flex; align-items: center; gap: 8px; }
+#version { color: var(--sheet); font-size: 13px; }
+#pad { display: none; }
+@media (pointer: coarse) {
+  .playing #pad { position: fixed; inset: auto 0 0; display: flex; justify-content: space-between; padding: 12px; pointer-events: none; }
+  #pad div { display: flex; gap: 8px; }
+  #pad button { pointer-events: auto; min-width: 54px; min-height: 54px; opacity: 0.85; touch-action: none; }
+}
