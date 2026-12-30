@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ACCIDENTS, BUTS, DEPART, ECHOS, EVENEMENTS } from '../src/regles/contenu';
+import { ACCIDENTS, BUTS, ECHOS, EVENEMENTS, TIMELINES } from '../src/regles/contenu';
 import { ameliorer, bonne, chance, derouler, moyenne, partie } from '../src/regles/sim';
 import type { Choix } from '../src/regles/sim';
 
@@ -20,28 +20,26 @@ describe('une partie', () => {
     // Si ce test casse, les numéros de partie déjà partagés ne donnent plus la même histoire.
     expect(partie(50).buts.map((b) => b.id)).toMatchInlineSnapshot(`
       [
-        "vole",
-        "libre",
-        "genie",
+        "nuages",
+        "usine",
+        "regne",
       ]
     `);
     expect(suite(50).pas.map((x) => `${x.an} ${x.acte}`)).toMatchInlineSnapshot(`
       [
-        "1805 Découverte du minerai léger",
-        "1836 Taxe sur les ballons",
-        "1856 Premier automate",
-        "1881 Forêt sur les toits",
-        "1896 Université détruite",
-        "1898 École des automates",
-        "1913 Port militaire",
-        "1915 Descente du port",
-        "1959 Guerre gagnée",
-        "1982 Maisons dans le lierre",
-        "2024 Armée en ville",
-        "2036 Ministres sur la Lune",
-        "2066 Fin du charbon",
-        "2083 Ballons détruits",
-        "2091 Marais sauvé",
+        "1811 Fouilles sous la ville",
+        "1842 Victoire du ballon",
+        "1850 Premier automate",
+        "1878 Rues soulevées",
+        "1882 Fin du dernier bois",
+        "1916 Port militaire",
+        "1960 Guerre perdue",
+        "1973 Machine du général",
+        "1977 Arrachage du lierre",
+        "2016 Ville aux canards",
+        "2063 Passage au vent",
+        "2080 Usines noyées",
+        "2088 Métal du ciel",
       ]
     `);
   });
@@ -50,7 +48,7 @@ describe('une partie', () => {
     for (const n of seeds) {
       const ids = partie(n).buts.map((b) => b.id);
       expect(new Set(ids).size).toBe(3);
-      expect(ids.includes('regne') && ids.includes('libre')).toBe(false);
+      for (const b of partie(n).buts) expect(b.contre?.some((c) => ids.includes(c)) ?? false).toBe(false);
     }
   });
 
@@ -61,6 +59,24 @@ describe('une partie', () => {
       expect(ans[0]).toBeGreaterThanOrEqual(1800);
       expect(ans[ans.length - 1]).toBeLessThanOrEqual(2100);
     }
+  });
+});
+
+describe('une timeline', () => {
+  it('a ses trois étapes dans chaque partie, à trois places libres de la ville', () => {
+    for (const n of seeds) {
+      const p = partie(n), etapes = TIMELINES.find((t) => t.id === p.timelines[0])!.etapes;
+      expect(p.frise.filter((e) => 'timeline' in e).map((e) => e.id)).toEqual(etapes);
+      const lieux = p.frise.flatMap((e) => ('lieu' in e ? [e.lieu] : []));
+      expect(new Set(lieux).size).toBe(lieux.length);
+      for (const l of lieux) expect(EVENEMENTS.find((e) => e.id === l && !e.timeline)).toBeDefined();
+    }
+  });
+
+  it('suit ce qui s\'est passé à l\'étape précédente', () => {
+    const n = seeds.find((n) => partie(n).timelines[0] === 'tubes')!;
+    const deuxieme = [0, 1, 2].map((c) => suite(n, { tube1: { f: 0, c } }).pas.find((x) => x.id === 'tube2')!.fi);
+    expect(deuxieme).toEqual([0, 1, 2]);
   });
 });
 
@@ -92,11 +108,10 @@ describe('changer le passé', () => {
 });
 
 it('chaque événement a son image', () => {
-  const extremes = [0, 10].map((v) => ({ ...DEPART, charbon: v, ciel: v, nature: v, empire: v, savoir: v }));
   const mods = [
     ...EVENEMENTS.flatMap((e) => e.formes.flatMap((f) => f.choix.map((c) => c.mod))),
-    ...ACCIDENTS.flatMap((a) => extremes.map((s) => a.effet(s).mod)),
-    ...ECHOS.map((e) => e.r.mod),
+    ...ACCIDENTS.flatMap((a) => [a.haut.mod, a.bas.mod]),
+    ...ECHOS.map((e) => e.mod),
     ...BUTS.map((b) => b.id),
   ];
   expect([...new Set(mods)].filter((m) => !existsSync(`public/cartes/${m}.svg`))).toEqual([]);

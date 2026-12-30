@@ -4,7 +4,7 @@ Nous sommes en 2100, dans une ville posée sur une île volante. Le gouvernement
 
 **[Jouer dans le navigateur](https://barbatronic.fr/demain-fut-hier/)** : sur ordinateur ou sur téléphone. Rien à installer.
 
-[![La ville sur son île volante en 1959, avec la carte « La guerre de l'heure », ses trois issues possibles et la frise qui bifurque en 1982](public/partage.jpg)](https://barbatronic.fr/demain-fut-hier/)
+[![La ville sur son île volante en 1960, avec la carte « La guerre de l'heure », ses trois issues possibles et la frise qui bifurque en 1973](public/partage.jpg)](https://barbatronic.fr/demain-fut-hier/)
 
 > **Prototype de game jam**, sur le thème « Demain fut hier ». Tout peut encore changer.
 
@@ -23,7 +23,7 @@ Nous sommes en 2100, dans une ville posée sur une île volante. Le gouvernement
 
 Le temps ne commence à compter qu'au premier retour dans le passé. Les pourcentages sous les cartes montrent si la ville s'en approche. Chaque pour cent rapporte 10 points, chaque carte à 100 % en rapporte 500 de plus, et chaque seconde restante un point. Seul le meilleur bilan compte.
 
-Chaque partie a un numéro. À la fin, « Copier le défi » donne un lien qui ouvre la même partie chez un ami, avec les mêmes cartes et les mêmes événements.
+Chaque partie a un numéro. À la fin, « Revoir la partie » repasse l'histoire que tu as écrite, sans pouvoir y toucher, et « Copier le défi » donne un lien qui ouvre la même partie chez un ami, avec les mêmes cartes et les mêmes événements.
 
 ## Lancer le projet
 
@@ -40,12 +40,12 @@ Chaque envoi sur `main` lance les tests, construit le site et le met en ligne (*
 
 | Pour changer… | Fichier |
 | --- | --- |
-| Les textes, les événements, les cartes | `src/regles/contenu.ts` |
+| Les textes, les effets, les événements, les cartes, l'équilibrage | `src/regles/contenu.json` |
 | Les règles et le hasard d'une partie | `src/regles/sim.ts` |
 | Les niveaux, le temps, le score, le déroulé, le menu | `src/jeu.ts` |
 | Les cartes à l'écran | `src/cartes.ts` |
 | La frise | `src/frise.ts` |
-| La ville en 3D et les bâtiments | `src/ville/ville.js`, et `futur.js` pour les lieux d'après 2000 |
+| La ville en 3D et les bâtiments | `src/ville/ville.js`, `futur.js` pour les lieux d'après 2000 et `timelines.js` pour ceux des histoires en trois étapes |
 | Le rendu crayon et aquarelle, les couleurs par époque | `src/ville/dessin.js` |
 | L'habillage | `src/style.css`, `public/deco/` |
 | Les illustrations | `public/cartes/`, dessinées par `node dessins/illustrations.mjs public/cartes` |
@@ -58,6 +58,7 @@ Chaque envoi sur `main` lance les tests, construit le site et le met en ligne (*
 ## Comment ça s'emboîte
 
 - **`partie(numéro)`** (`src/regles/sim.ts`) tire les cartes, les événements et leurs dates. Le même numéro donne toujours la même partie : `?partie=50` dans l'adresse ouvre la n° 50.
+- **Les timelines** sont des histoires en trois étapes, où chaque étape dépend de la précédente. Chaque partie en tire une, en plus de huit événements.
 - **`derouler(partie, choix)`** rejoue toute l'Histoire avec les changements du joueur. Ces deux fonctions ne connaissent ni l'écran ni le temps réel.
 - **`src/jeu.ts`** tient l'état de la partie. Les cartes, la frise et la ville le lisent, lui seul y écrit.
 - `x.mod` choisit à la fois le bâtiment (`MODELES` dans `ville.js`) et l'image `public/cartes/<mod>.svg`.

@@ -34,7 +34,9 @@ export function frise() {
     h = F.clientHeight,
     grand = h > 150,
     Y0 = grand ? 44 : 40,
-    br = branches.slice(-3),
+    // Quand on revoit la partie, une bifurcation n'apparaît qu'une fois atteinte
+    vues = branches.filter((b) => b <= lu),
+    br = vues.slice(-3),
     n = br.length,
     pas = n ? Math.min(grand ? 17 : 13, (grand ? 42 : 30) / n) : 0,
     niv = (an: number) => {
@@ -63,7 +65,7 @@ export function frise() {
         o += `<circle cx="${X(x.an)}" cy="${y}" r="4" fill="#fff" stroke="#a99a78" stroke-width="2"><title>Dans l'autre réalité : ${x.an}, ${x.acte}</title></circle>`;
   });
   // La réalité en cours : un tronçon par bifurcation
-  const de = branches.length ? X(branches[0]) : Infinity,
+  const de = vues.length ? X(vues[0]) : Infinity,
     bouts = [X(p.debut), ...br.map(X), X(p.fin)];
   let fait = '',
     vide = '';

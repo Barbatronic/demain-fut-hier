@@ -7,7 +7,10 @@ export interface Saved {
   records: Record<string, number>;
 }
 
-const store = new SaveStore<Saved>({ game: 'demain-fut-hier', version: 1, defaults: () => ({ sound: true, records: {} }) });
+const store = new SaveStore<Saved>({ game: 'demain-fut-hier', version: 2, defaults: () => ({ sound: true, records: {} }),
+  // Version 2 : les nouveaux événements changent l'histoire de chaque numéro, les anciens records ne valent plus
+  migrate: (data) => ({ ...(data as Saved), records: {} }),
+});
 
 export const settings = {
   data: store.defaults(),

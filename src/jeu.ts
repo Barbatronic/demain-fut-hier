@@ -11,6 +11,7 @@ import type { Choix, Partie, Pas, Tire } from './regles/sim';
 import { settings } from './settings';
 import { dessiner, poser } from './ville/ville';
 import './ville/futur';
+import './ville/timelines';
 
 const GR = Object.keys(DEPART) as Grandeur[];
 const boite = (id: string) => $<HTMLDialogElement>(id);
@@ -20,8 +21,8 @@ export const NIVEAUX = {
   normal: { nom: 'Normal', retours: 3, chg: 1, temps: 300, dit: '3 voyages, 5 minutes' },
   difficile: { nom: 'Difficile', retours: 1, chg: 2, temps: 180, dit: '1 voyage, 2 changements, 3 minutes' },
 };
-// phase : accueil, histoire (première lecture, sans aucune décision), rejeu (l'Histoire se réécrit), retour (on choisit quoi changer), bilan, fin
-type Phase = 'accueil' | 'histoire' | 'rejeu' | 'retour' | 'bilan' | 'fin';
+// phase : accueil, histoire (première lecture, sans aucune décision), rejeu (l'Histoire se réécrit), retour (on choisit quoi changer), bilan, fin, revue (à la fin, on revoit l'histoire sans pouvoir y toucher)
+type Phase = 'accueil' | 'histoire' | 'rejeu' | 'retour' | 'bilan' | 'fin' | 'revue';
 export type Niveau = keyof typeof NIVEAUX;
 
 // Ce que les cartes, la frise et la ville lisent. Seul ce fichier y écrit.
@@ -53,6 +54,8 @@ let niveau: Niveau = 'normal',
   finAnnonce = 0,
   ouvert = '';
 export const visibles = () => courant.pas.filter((x) => x.an >= p.debut && x.an <= lu);
+/** L'histoire avance toute seule, sans décision. */
+const seule = () => phase === 'histoire' || phase === 'revue';
 export const libre = () => phase === 'retour';
 const tire = (id: string) => p.frise.find((e) => e.id === id) as Tire;
 const images = new Map<string, HTMLImageElement>();
@@ -95,7 +98,7 @@ export function maj() {
   majCartes();
   $('droits').parentElement!.hidden = $('tarots').hidden = phase === 'accueil';
   const n = retours * NIVEAUX[niveau].chg + chg;
-  $('droits').textContent = phase === 'histoire' ? 'Lecture' : `Énergie : ${pluriel(n, 'charge')}`;
+  $('droits').textContent = seule() ? 'Lecture' : `Énergie : ${pluriel(n, 'charge')}`;
 }
 const chrono = () => {
   const s = Math.max(0, Math.ceil(reste));
@@ -180,7 +183,8 @@ function avancer() {
   } else
     voyager(p.fin, 1.3, () => {
       lu = p.fin;
-      bilan();
+      if (phase === 'revue') finRevue();
+      else bilan();
     });
 }
 const apres = (x: Pas) => Math.min(x.an + 2, (courant.pas.find((y) => y.an > x.an) || { an: p.fin }).an);
@@ -197,8 +201,8 @@ function consequence(x: Pas) {
   sound.evenement();
   vecus.add(x.acte);
   $('bas').innerHTML =
-    `${titreChapitre(x.an)}<div id="recit">${lame(x, x.f.nom)}<div><small>${x.an}</small><h2>${x.f.nom}</h2><p>${x.f.recit}</p><p><b>${x.dit}</b> ${x.txt}</p></div></div><div class="rang"><button class="fort" id="continuer">${phase === 'histoire' ? 'Suivant' : 'Continuer'}</button>${phase === 'histoire' ? `<button id="pause">${pause ? 'Reprendre' : 'Pause'}</button><button id="passer">Passer</button>` : ''}</div>`;
-  auto = phase === 'histoire' ? lecture(x) : 0;
+    `${titreChapitre(x.an)}<div id="recit">${lame(x, x.f.nom)}<div><small>${x.an}</small><h2>${x.f.nom}</h2><p>${x.f.recit}</p><p><b>${x.dit}</b> ${x.txt}</p>${phase === 'revue' && alt[x.id] ? '<p><i>Tu as changé ce moment.</i></p>' : ''}</div></div><div class="rang"><button class="fort" id="continuer">${seule() ? 'Suivant' : 'Continuer'}</button>${seule() ? `<button id="pause">${pause ? 'Reprendre' : 'Pause'}</button><button id="passer">Passer</button>` : ''}</div>`;
+  auto = seule() ? lecture(x) : 0;
   $('bas').querySelector<HTMLElement>('.lame')!.onclick = (ev) => ouvrirEvenement(x, ev.currentTarget as HTMLElement);
   if ($('pause')) {
     $('pause').onclick = () => {
@@ -213,7 +217,8 @@ function consequence(x: Pas) {
       $('bas').innerHTML = '';
       t = lu = p.fin;
       frise();
-      bilan();
+      if (phase === 'revue') finRevue();
+      else bilan();
     };
   }
   $('continuer').focus({ preventScroll: true });
@@ -226,7 +231,7 @@ function consequence(x: Pas) {
     voyage = null;
     avancer();
   };
-  voyager(apres(x), phase === 'histoire' ? 0.9 : 1.4, () => {});
+  voyager(apres(x), seule() ? 0.9 : 1.4, () => {});
 }
 // Retour dans le passé
 function revenir() {
@@ -388,7 +393,7 @@ function conclure() {
   $('score').textContent = `Score final : ${meilleur} points`;
   $('note').textContent = MISSION.verdicts.find((v) => moyMax >= v[0])![1];
   $('suite').innerHTML =
-    '<button class="fort" id="defi">Copier le défi</button><button id="encore">Rejouer cette partie</button><button id="neuf">Nouvelle partie</button>';
+    '<button class="fort" id="defi">Copier le défi</button><button id="revoir">Revoir la partie</button><button id="encore">Rejouer cette partie</button><button id="neuf">Nouvelle partie</button>';
   $('defi').onclick = async () => {
     const m = `Demain fut hier, partie n° ${p.seed}, niveau ${NIVEAUX[niveau].nom.toLowerCase()} : j'ai fait ${meilleur} points. À toi ! ${lien()}`;
     try {
@@ -398,8 +403,27 @@ function conclure() {
       $('note').textContent = m;
     }
   };
+  $('revoir').onclick = revoir;
   $('encore').onclick = () => preparer(p.seed);
   $('neuf').onclick = tirer;
+}
+// La dernière version de l'histoire repasse depuis le début, avec Pause et Passer. L'écran de fin attend, intact, derrière
+function revoir() {
+  boite('dbilan').close();
+  phase = 'revue';
+  pause = false;
+  chap = -1;
+  t = lu = p.debut;
+  sound.voyage();
+  frise();
+  maj();
+  avancer();
+}
+function finRevue() {
+  phase = 'fin';
+  frise();
+  maj();
+  boite('dbilan').showModal();
 }
 function tempsFini() {
   voyage = null;
