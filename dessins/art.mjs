@@ -112,4 +112,5 @@ function B(vol){seed=23
  for(let i=0;i<11;i++)s+=`<path d="M${120+i*104-18} 556A18 18 0 0 1 ${120+i*104+18} 556Z" fill="#e0a94a"/><path d="M${120+i*104-11} 556A11 11 0 0 1 ${120+i*104+11} 556Z" fill="#fff0c0"/>`
  return `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">${s}<rect width="1280" height="720" filter="url(#pap)" style="mix-blend-mode:multiply" opacity=".55"/></svg>`}
 function atelierTeinte(){const m='#b85a3c',c={};for(const k of'mur1 mur2 mur3 mur4 toit brique cuivre corniche palais vitre'.split(' '))c[k]=m;return atelier({lit:.4,c:{...c,fenetre:'#f3a04f',vitre:'#9c4833',trait:m}})}
-if(process.argv[1]===import.meta.filename){writeFileSync('A0.svg',A(0));writeFileSync('A1.svg',A(1));writeFileSync('B0.svg',B(0));writeFileSync('B1.svg',B(1))}
+// Ces quatre essais ne servent plus, mais ils avancent le tirage au hasard : sans eux, les cartes sortiraient avec d'autres couleurs
+A(0);A(1);B(0);B(1)
