@@ -1,8 +1,29 @@
 # Demain fut hier
 
-Jeu de game jam, dans le navigateur. Rien à installer.
+Nous sommes en 2100, dans une ville posée sur une île volante. Le gouvernement voudrait qu'elle ait une autre allure, alors il t'envoie changer son passé.
 
-Retourne dans le passé d'une ville volante et change son histoire. À jouer sur https://barbatronic.fr/demain-fut-hier/
+**[Jouer dans le navigateur](https://barbatronic.fr/demain-fut-hier/)** : sur ordinateur ou sur téléphone. Rien à installer.
+
+[![La ville sur son île volante en 1959, avec la carte « La guerre de l'heure », ses trois issues possibles et la frise qui bifurque en 1982](public/partage.jpg)](https://barbatronic.fr/demain-fut-hier/)
+
+> **Prototype de game jam**, sur le thème « Demain fut hier ». Tout peut encore changer.
+
+## Une partie
+
+1. Tu retournes trois cartes de tarot. Elles disent à quoi la ville de 2100 doit ressembler : plus de charbon, un trône vide, des maisons volantes...
+2. Tu regardes l'histoire de la ville, de 1800 à 2100, telle qu'elle se passe sans toi.
+3. Tu retournes dans le passé et tu changes un événement. La suite de l'histoire change avec lui.
+4. En 2100, tu vois si tu as fait mieux ou moins bien, puis tu repars s'il te reste des voyages.
+
+| Niveau | Voyages | Changements par voyage | Temps |
+| --- | --- | --- | --- |
+| Facile | 8 | 1 | 8 minutes |
+| Normal | 3 | 1 | 5 minutes |
+| Difficile | 1 | 2 | 3 minutes |
+
+Le temps ne commence à compter qu'au premier retour dans le passé. Les pourcentages sous les cartes montrent si la ville s'en approche. Chaque pour cent rapporte 10 points, chaque carte à 100 % en rapporte 500 de plus, et chaque seconde restante un point. Seul le meilleur bilan compte.
+
+Chaque partie a un numéro. À la fin, « Copier le défi » donne un lien qui ouvre la même partie chez un ami, avec les mêmes cartes et les mêmes événements.
 
 ## Lancer le projet
 
@@ -13,9 +34,9 @@ npm test         # tests des règles
 npm run build    # version à publier, dans dist/
 ```
 
-Chaque envoi sur `main` lance les tests, construit le site et le met en ligne. À faire une seule fois : dans **Settings > Pages**, choisir **GitHub Actions** comme source.
+Chaque envoi sur `main` lance les tests, construit le site et le met en ligne (**Settings > Pages**, source **GitHub Actions**).
 
-## Où modifier
+## Où modifier Demain fut hier
 
 | Pour changer… | Fichier |
 | --- | --- |
@@ -29,6 +50,7 @@ Chaque envoi sur `main` lance les tests, construit le site et le met en ligne. �
 | L'habillage | `src/style.css`, `public/deco/` |
 | Les illustrations | `public/cartes/`, dessinées par `node dessins/illustrations.mjs public/cartes` |
 | Les cadres, boutons et dos de carte | `node dessins/deco.mjs public/deco` |
+| L'image du README et des liens partagés | `public/partage.jpg` |
 | Les sons | `src/audio.ts` |
 | Ce que le navigateur retient | `src/settings.ts` |
 | Les outils communs aux jeux (hasard, sauvegarde, calcul) | `shared/` |
