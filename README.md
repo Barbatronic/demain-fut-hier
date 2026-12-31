@@ -11,7 +11,7 @@ Nous sommes en 2100, dans une ville posée sur une île volante. Le gouvernement
 ## Une partie
 
 1. Tu retournes trois cartes de tarot. Elles disent à quoi la ville de 2100 doit ressembler : plus de charbon, un trône vide, des maisons volantes...
-2. Tu regardes l'histoire de la ville, de 1800 à 2100, telle qu'elle se passe sans toi.
+2. L'histoire de la ville défile toute seule, de 1800 à 2100, telle qu'elle se passe sans toi.
 3. Tu retournes dans le passé et tu changes un événement. La suite de l'histoire change avec lui.
 4. En 2100, tu vois si tu as fait mieux ou moins bien, puis tu repars s'il te reste des voyages.
 
@@ -23,7 +23,7 @@ Nous sommes en 2100, dans une ville posée sur une île volante. Le gouvernement
 
 Le temps ne commence à compter qu'au premier retour dans le passé. Les pourcentages sous les cartes montrent si la ville s'en approche. Chaque pour cent rapporte 10 points, chaque carte à 100 % en rapporte 500 de plus, et chaque seconde restante un point. Seul le meilleur bilan compte.
 
-Chaque partie a un numéro. À la fin, « Revoir la partie » repasse l'histoire que tu as écrite, sans pouvoir y toucher, et « Copier le défi » donne un lien qui ouvre la même partie chez un ami, avec les mêmes cartes et les mêmes événements.
+Chaque partie a un code, à entrer sur la page d'ouverture pour la rejouer. À la fin, « Revoir la partie » permet de se promener dans toutes les versions de l'histoire, sans pouvoir y toucher, et « Copier le défi » donne un lien qui ouvre la même partie chez un ami, avec les mêmes cartes et les mêmes événements.
 
 ## Lancer le projet
 
@@ -41,6 +41,7 @@ Chaque envoi sur `main` lance les tests, construit le site et le met en ligne (*
 | Pour changer… | Fichier |
 | --- | --- |
 | Les textes, les effets, les événements, les cartes, l'équilibrage | `src/regles/contenu.json` |
+| La page d'ouverture, l'aide et le bandeau de la première lecture | `src/regles/aide.ts` |
 | Les règles et le hasard d'une partie | `src/regles/sim.ts` |
 | Les niveaux, le temps, le score, le déroulé, le menu | `src/jeu.ts` |
 | Les cartes à l'écran | `src/cartes.ts` |

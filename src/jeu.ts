@@ -1,9 +1,10 @@
 /** Le déroulé d'une partie : accueil, première lecture, retours dans le passé, bilans, menu, et la boucle d'image. */
 import { sound, toggleSound } from './audio';
-import { accueillir, cartes, fermerCarte, lame, majCartes, NEUFS, ouvrirEvenement, ranger, tarot } from './cartes';
+import { accueillir, carte, cartes, fermerCarte, lame, majCartes, NEUFS, ouvrirEvenement, ranger, tarot } from './cartes';
 import { anciennes, F, frise, tete, X } from './frise';
 import { journal } from './journal';
 import { $, borne, calme, doux, mel, pluriel } from './outils';
+import { ACCROCHE, AIDE, BANDEAU } from './regles/aide';
 import { CHAPITRES, DEPART, EVENEMENTS, MISSION } from './regles/contenu';
 import type { Etat, Grandeur } from './regles/contenu';
 import { bonne, chance, derouler, partie } from './regles/sim';
@@ -21,7 +22,7 @@ export const NIVEAUX = {
   normal: { nom: 'Normal', retours: 3, chg: 1, temps: 300, dit: '3 voyages, 5 minutes' },
   difficile: { nom: 'Difficile', retours: 1, chg: 2, temps: 180, dit: '1 voyage, 2 changements, 3 minutes' },
 };
-// phase : accueil, histoire (première lecture, sans aucune décision), rejeu (l'Histoire se réécrit), retour (on choisit quoi changer), bilan, fin, revue (à la fin, on revoit l'histoire sans pouvoir y toucher)
+// phase : accueil, histoire (première lecture, sans aucune décision), rejeu (l'Histoire se réécrit), retour (on choisit quoi changer), bilan, fin, revue (à la fin, on se promène dans toutes les versions de l'histoire sans pouvoir y toucher)
 type Phase = 'accueil' | 'histoire' | 'rejeu' | 'retour' | 'bilan' | 'fin' | 'revue';
 export type Niveau = keyof typeof NIVEAUX;
 
@@ -52,11 +53,15 @@ let niveau: Niveau = 'normal',
   chap = -1,
   voyage: { de: number; a: number; k: number; duree: number; puis: () => void } | null = null,
   finAnnonce = 0,
-  ouvert = '';
+  ouvert = '',
+  /** Chaque version de l'histoire : celle de départ, puis une par changement. */
+  versions: { choix: Choix; branches: number[]; anciennes: Record<number, Pas[]>; m: number }[] = [],
+  version = 0;
 export const visibles = () => courant.pas.filter((x) => x.an >= p.debut && x.an <= lu);
-/** L'histoire avance toute seule, sans décision. */
-const seule = () => phase === 'histoire' || phase === 'revue';
-export const libre = () => phase === 'retour';
+/** Le joueur se déplace où il veut dans le temps. */
+export const libre = () => phase === 'retour' || phase === 'revue';
+/** Les accidents ne se changent pas : on ne s'y arrête qu'en revoyant la partie. */
+export const visitable = (x: Pas) => libre() && (phase === 'revue' || !x.acc);
 const tire = (id: string) => p.frise.find((e) => e.id === id) as Tire;
 const images = new Map<string, HTMLImageElement>();
 const recalculer = () => {
@@ -91,14 +96,14 @@ export const chances = () => {
 
 export const ici = () =>
   visibles()
-    .filter((x) => !x.acc)
+    .filter(visitable)
     .find((x) => Math.abs(x.an - t) < 0.5);
 export function maj() {
   tete();
   majCartes();
   $('droits').parentElement!.hidden = $('tarots').hidden = phase === 'accueil';
   const n = retours * NIVEAUX[niveau].chg + chg;
-  $('droits').textContent = seule() ? 'Lecture' : `Énergie : ${pluriel(n, 'charge')}`;
+  $('droits').textContent = phase === 'histoire' ? 'Lecture' : phase === 'revue' ? 'Relecture' : `Énergie : ${pluriel(n, 'charge')}`;
 }
 const chrono = () => {
   const s = Math.max(0, Math.ceil(reste));
@@ -111,10 +116,9 @@ function annoncer(m: string) {
   finAnnonce = performance.now() + 1500;
 }
 
-// Déroulé. La première lecture avance seule, plus ou moins vite selon la longueur du texte, avec Suivant, Pause et Passer
-const lecture = (x: Pas) => 0.7 + 0.06 * `${x.f.recit} ${x.dit} ${x.txt}`.split(' ').length;
-let auto = 0,
-  pause = false;
+// Déroulé. La première lecture avance seule et vite : le joueur n'a rien à faire, un bandeau le lui dit
+const ARRET = 1.1;
+let auto = 0;
 function voyager(an: number, duree: number, puis: () => void) {
   if (calme || an <= t) {
     t = an;
@@ -126,7 +130,7 @@ function voyager(an: number, duree: number, puis: () => void) {
   voyage = { de: t, a: an, k: 0, duree, puis };
 }
 // Les trois cartes sont face cachée. La seed fixe l'ordre du tirage : la première carte retournée est la première tirée, quelle que soit sa place
-function preparer(seed: number) {
+function preparer(seed: number, titre = false) {
   p = partie(seed);
   choix = {};
   alt = {};
@@ -135,7 +139,8 @@ function preparer(seed: number) {
   meilleur = moyMax = 0;
   moyAvant = null;
   auto = 0;
-  pause = false;
+  versions = [];
+  $('flux').hidden = true;
   fige = false;
   chap = -1;
   phase = 'accueil';
@@ -151,7 +156,7 @@ function preparer(seed: number) {
   maj();
   accueillir();
   for (const d of document.querySelectorAll<HTMLDialogElement>('dialog[open]')) d.close();
-  boite('daccueil').showModal();
+  boite(titre ? 'dtitre' : 'daccueil').showModal();
 }
 function commencer(n: Niveau) {
   niveau = n;
@@ -162,13 +167,15 @@ function commencer(n: Niveau) {
   chg = 0;
   const l = [...document.querySelectorAll('.pioche')].map((b) => b.getBoundingClientRect());
   phase = 'histoire';
+  $('flux').hidden = false;
   boite('daccueil').close();
   maj();
   ranger(l);
   avancer();
 }
 function avancer() {
-  $('bas').innerHTML = '';
+  // Pendant la première lecture, chaque carte remplace la précédente sans clignoter
+  if (phase !== 'histoire') $('bas').innerHTML = '';
   const x = courant.pas.find((x) => x.an > lu && x.an >= p.debut),
     vite = phase === 'rejeu';
   if (x) {
@@ -178,13 +185,14 @@ function avancer() {
       if (vite && vecus.has(x.acte)) {
         annoncer(`${x.an}, ${x.acte}`);
         voyager(apres(x), 0.35, avancer);
-      } else consequence(x);
+      } else if (phase === 'histoire') montrer(x);
+      else consequence(x);
     });
   } else
     voyager(p.fin, 1.3, () => {
       lu = p.fin;
-      if (phase === 'revue') finRevue();
-      else bilan();
+      finLecture();
+      bilan();
     });
 }
 const apres = (x: Pas) => Math.min(x.an + 2, (courant.pas.find((y) => y.an > x.an) || { an: p.fin }).an);
@@ -197,42 +205,48 @@ function titreChapitre(an: number) {
   chap = i;
   return `<p class="chap">${CHAPITRES[i][1]}</p>`;
 }
+// Première lecture : l'image, l'année et ce qui se passe, le temps d'un coup d'œil
+function montrer(x: Pas) {
+  sound.evenement();
+  vecus.add(x.acte);
+  $('bas').innerHTML =
+    `<div id="recit" class="petit eclair">${carte(x.mod, x.an)}<div><small>${x.an}</small><h2>${x.f.nom}</h2><p><b>${x.dit || x.txt}</b></p></div></div>`;
+  auto = ARRET;
+  voyager(apres(x), 0.5, () => {});
+}
+function finLecture() {
+  auto = 0;
+  voyage = null;
+  chap = CHAPITRES.length;
+  $('flux').hidden = true;
+  $('bas').innerHTML = '';
+}
+$('passer').onclick = () => {
+  if (phase !== 'histoire') return;
+  for (const y of courant.pas) vecus.add(y.acte);
+  finLecture();
+  t = lu = p.fin;
+  frise();
+  bilan();
+};
 function consequence(x: Pas) {
   sound.evenement();
   vecus.add(x.acte);
   $('bas').innerHTML =
-    `${titreChapitre(x.an)}<div id="recit">${lame(x, x.f.nom)}<div><small>${x.an}</small><h2>${x.f.nom}</h2><p>${x.f.recit}</p><p><b>${x.dit}</b> ${x.txt}</p>${phase === 'revue' && alt[x.id] ? '<p><i>Tu as changé ce moment.</i></p>' : ''}</div></div><div class="rang"><button class="fort" id="continuer">${seule() ? 'Suivant' : 'Continuer'}</button>${seule() ? `<button id="pause">${pause ? 'Reprendre' : 'Pause'}</button><button id="passer">Passer</button>` : ''}</div>`;
-  auto = seule() ? lecture(x) : 0;
-  $('bas').querySelector<HTMLElement>('.lame')!.onclick = (ev) => ouvrirEvenement(x, ev.currentTarget as HTMLElement);
-  if ($('pause')) {
-    $('pause').onclick = () => {
-      pause = !pause;
-      $('pause').textContent = pause ? 'Reprendre' : 'Pause';
-    };
-    $('passer').onclick = () => {
-      auto = 0;
-      for (const y of courant.pas) vecus.add(y.acte);
-      chap = CHAPITRES.length;
-      voyage = null;
-      $('bas').innerHTML = '';
-      t = lu = p.fin;
-      frise();
-      if (phase === 'revue') finRevue();
-      else bilan();
-    };
-  }
+    `${titreChapitre(x.an)}<div id="recit">${lame(x, x.f.nom)}<div><small>${x.an}</small><h2>${x.f.nom}</h2><p>${x.f.recit}</p><p><b>${x.dit}</b> ${x.txt}</p></div></div><div class="rang"><button class="fort" id="continuer">Continuer</button></div>`;
+  brancherLame(x);
   $('continuer').focus({ preventScroll: true });
   let parti = false;
   $('continuer').onclick = () => {
     if (parti) return;
     parti = true;
-    auto = 0;
     t = Math.max(t, apres(x));
     voyage = null;
     avancer();
   };
-  voyager(apres(x), seule() ? 0.9 : 1.4, () => {});
+  voyager(apres(x), 1.4, () => {});
 }
+const brancherLame = (x: Pas) => ($('bas').querySelector<HTMLElement>('.lame')!.onclick = (ev) => ouvrirEvenement(x, ev.currentTarget as HTMLElement));
 // Retour dans le passé
 function revenir() {
   if (!chg) {
@@ -248,6 +262,7 @@ function revenir() {
   panneau();
 }
 function panneau() {
+  if (phase === 'revue') return panneauRevue();
   const x = ici(),
     cle = x ? x.id + x.c : '-';
   if (cle === ouvert) return;
@@ -267,8 +282,7 @@ function panneau() {
   const f = EVENEMENTS.find((e) => e.id === x.id)!.formes[x.fi!],
     ordre = tire(x.id).ordre[x.fi!];
   B.innerHTML = `<div id="recit" class="petit">${lame(x, x.f.nom)}<div><small>${x.an}</small><h2>${x.f.nom}</h2><p>${x.f.recit}</p></div></div><div id="choix">${ordre.map((c) => `<button data-c="${c}" aria-pressed="${c === x.c}"><small>${c === x.c ? "Ce qui s'est passé" : 'Et si...'}</small>${f.choix[c].dit}</button>`).join('')}</div>`;
-
-  $('bas').querySelector<HTMLElement>('.lame')!.onclick = (ev) => ouvrirEvenement(x, ev.currentTarget as HTMLElement);
+  brancherLame(x);
   for (const b of $('choix').querySelectorAll('button'))
     b.onclick = () => {
       const c = +b.dataset.c!;
@@ -293,7 +307,7 @@ export function aller(n: number) {
 }
 function saut(d: number) {
   const l = visibles()
-    .filter((x) => !x.acc)
+    .filter(visitable)
     .map((x) => x.an);
   aller((d < 0 ? l.filter((a) => a < t - 0.5).pop() : l.find((a) => a > t + 0.5)) ?? (d < 0 ? t : p.fin));
 }
@@ -301,7 +315,7 @@ const lire = (ev: PointerEvent) => {
   const w = F.clientWidth;
   let n = p.debut + ((ev.clientX - F.getBoundingClientRect().left - 34) / (w - 68)) * (p.fin - p.debut),
     b: number | null = null;
-  for (const x of visibles()) if (!x.acc && Math.abs(X(x.an) - X(n)) < (b ? Math.abs(X(b) - X(n)) : 13)) b = x.an;
+  for (const x of visibles()) if (visitable(x) && Math.abs(X(x.an) - X(n)) < (b ? Math.abs(X(b) - X(n)) : 13)) b = x.an;
   return b ?? n;
 };
 let prise = false;
@@ -359,6 +373,8 @@ function bilan(force = false) {
           ? `Raté... ${m} %, contre ${moyAvant} % avant.`
           : `Rien de mieux : toujours ${m} %.`) + (m < moyMax ? ` Ton record : ${moyMax} %.` : '');
   $('compar').className = moyAvant === null ? '' : m > moyAvant ? 'mieux' : m < moyAvant ? 'moins' : '';
+  // Le temps écoulé pendant un voyage sans changement n'ajoute pas de version
+  if (premier || JSON.stringify(versions.at(-1)?.choix) !== JSON.stringify(choix)) versions.push({ choix: { ...choix }, branches, anciennes: { ...anciennes }, m });
   if (!premier || fin) sound.bilan(moyAvant === null || m >= moyAvant);
   avantC = c;
   moyAvant = m;
@@ -393,9 +409,9 @@ function conclure() {
   $('score').textContent = `Score final : ${meilleur} points`;
   $('note').textContent = MISSION.verdicts.find((v) => moyMax >= v[0])![1];
   $('suite').innerHTML =
-    '<button class="fort" id="defi">Copier le défi</button><button id="revoir">Revoir la partie</button><button id="encore">Rejouer cette partie</button><button id="neuf">Nouvelle partie</button>';
+    '<button class="fort" id="defi">Copier le défi</button><button id="revoir">Revoir la partie</button><button id="encore">Rejouer cette partie</button><button id="neuf">Nouvelle partie</button><button id="maison">Accueil</button>';
   $('defi').onclick = async () => {
-    const m = `Demain fut hier, partie n° ${p.seed}, niveau ${NIVEAUX[niveau].nom.toLowerCase()} : j'ai fait ${meilleur} points. À toi ! ${lien()}`;
+    const m = `Demain fut hier, code de partie ${p.seed}, niveau ${NIVEAUX[niveau].nom.toLowerCase()} : j'ai fait ${meilleur} points. À toi ! ${lien()}`;
     try {
       await navigator.clipboard.writeText(m);
       $('defi').textContent = 'Copié';
@@ -405,21 +421,62 @@ function conclure() {
   };
   $('revoir').onclick = revoir;
   $('encore').onclick = () => preparer(p.seed);
-  $('neuf').onclick = tirer;
+  $('neuf').onclick = () => tirer();
+  $('maison').onclick = () => tirer(true);
 }
-// La dernière version de l'histoire repasse depuis le début, avec Pause et Passer. L'écran de fin attend, intact, derrière
+// Revoir la partie : toutes les versions de l'histoire, à n'importe quelle date, sans rien pouvoir changer. L'écran de fin attend, intact, derrière
 function revoir() {
   boite('dbilan').close();
   phase = 'revue';
-  pause = false;
-  chap = -1;
-  t = lu = p.debut;
   sound.voyage();
+  charger(versions.length - 1);
+  aller(branches.at(-1) ?? visibles()[0].an);
+}
+/** Affiche une version, à la même date que la précédente pour les comparer. */
+function charger(i: number) {
+  const v = versions[i];
+  version = i;
+  choix = { ...v.choix };
+  branches = v.branches;
+  for (const an in anciennes) delete anciennes[an];
+  Object.assign(anciennes, v.anciennes);
+  lu = p.fin;
+  ouvert = '';
+  recalculer();
   frise();
-  maj();
-  avancer();
+}
+function panneauRevue() {
+  const x = ici(),
+    cle = version + (x ? x.id : '-');
+  if (cle === ouvert) return;
+  ouvert = cle;
+  frise();
+  const B = $('bas'),
+    defile = $('versions')?.scrollLeft ?? 0,
+    dates = visibles().map((y) => y.an);
+  B.innerHTML = `<div id="versions" role="group" aria-label="Versions de l'histoire">${versions.map((v, i) => `<button data-v="${i}" aria-pressed="${i === version}">${i ? `Changement ${i}` : 'Sans toi'}<small>${v.m} %</small></button>`).join('')}</div>${
+    x
+      ? `<div id="recit" class="petit">${lame(x, x.f.nom)}<div><small>${x.an}</small><h2>${x.f.nom}</h2><p>${x.f.recit} <b>${x.dit}</b> ${x.txt}</p>${alt[x.id] ? '<p><i>Tu as changé ce moment.</i></p>' : ''}</div></div>`
+      : '<div id="recit" class="vide"><p>Déplace-toi sur la frise, ou choisis un événement dans la ville.</p></div>'
+  }<div class="rang"><button id="avant" aria-label="Événement précédent">Précédent</button><button id="apres" aria-label="Événement suivant">Suivant</button><button id="retourb" class="fort">Revoir le bilan</button></div>`;
+  if (x) brancherLame(x);
+  $('versions').scrollLeft = defile;
+  $('versions').querySelector('[aria-pressed=true]')!.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  for (const b of $('versions').querySelectorAll('button'))
+    b.onclick = () => {
+      charger(+b.dataset.v!);
+      aller(t);
+    };
+  $<HTMLButtonElement>('avant').disabled = t <= dates[0];
+  $<HTMLButtonElement>('apres').disabled = t >= dates.at(-1)!;
+  $('avant').onclick = () => saut(-1);
+  $('apres').onclick = () => saut(1);
+  $('retourb').onclick = finRevue;
 }
 function finRevue() {
+  charger(versions.length - 1);
+  $('bas').innerHTML = '';
+  t = p.fin;
   phase = 'fin';
   frise();
   maj();
@@ -435,11 +492,11 @@ function tempsFini() {
   frise();
   bilan(true);
 }
-const tirer = () => {
+const tirer = (titre = false) => {
   let s: number;
   do s = 1 + Math.floor(Math.random() * 99999);
   while (!bonne(partie(s)));
-  preparer(s);
+  preparer(s, titre);
 };
 
 // Menu
@@ -447,25 +504,24 @@ $('niveaux').innerHTML = Object.entries(NIVEAUX)
   .map(([k, n]) => `<button data-n="${k}"><b>${n.nom}</b>${n.dit}</button>`)
   .join('');
 for (const b of $('niveaux').querySelectorAll('button')) b.onclick = () => commencer(b.dataset.n as Niveau);
-for (const i of ['daccueil', 'dbilan']) $(i).oncancel = (ev) => ev.preventDefault();
+for (const i of ['dtitre', 'daccueil', 'dbilan']) $(i).oncancel = (ev) => ev.preventDefault();
 $('fcarte').onclick = fermerCarte;
 $('dcarte').oncancel = (ev) => {
   ev.preventDefault();
   fermerCarte();
 };
 $('fmenu').onclick = () => boite('dmenu').close();
-for (const i of ['dcarte', 'dmenu'])
+for (const i of ['dcarte', 'dmenu', 'daide'])
   $(i).onclick = (ev) => {
     if (i === 'dcarte') {
       if (!(ev.target as Element).closest('#plaque')) fermerCarte();
     } else if (ev.target === $(i)) boite(i).close();
   };
 $('menu').onclick = () => {
-  $<HTMLInputElement>('seed').value = String(p.seed);
   direSon();
-  $('msg').textContent = '';
   const li = (l: Pas[]) => l.map((x) => `${x.an}, ${x.acte}`).join('<br>');
   $('infos').innerHTML = [
+    ['Code de partie', p.seed],
     ['Période', `${p.debut} à ${p.fin}`],
     ['Niveau', NIVEAUX[niveau].nom],
     ['Meilleur score', Math.max(meilleur, settings.data.records[cle()] ?? 0) || "Aucun pour l'instant"],
@@ -476,12 +532,29 @@ $('menu').onclick = () => {
     .join('');
   boite('dmenu').showModal();
 };
-$('autre').onclick = tirer;
+
+// Page d'ouverture et aide
+$('accroche').textContent = ACCROCHE;
+$('etapes').innerHTML = AIDE.map((e) => `<h3>${e.titre}</h3><p>${e.texte}</p>`).join('');
+$('flux').firstElementChild!.innerHTML = `<b>${BANDEAU.titre}</b>${BANDEAU.texte}`;
+for (const id of ['aide', 'maide'])
+  $(id).onclick = () => {
+    boite('daide').showModal();
+    // Le bouton du bas prend le focus : on revient en haut du texte
+    $('daide').scrollTop = 0;
+  };
+$('faide').onclick = () => boite('daide').close();
+$('accueil').onclick = () => tirer(true);
+$('nouvelle').onclick = () => tirer();
 const dire = (m: string) => void ($('msg').textContent = m);
-$('aller').onclick = () => {
-  const s = +$<HTMLInputElement>('seed').value;
+$('code').onsubmit = (ev) => {
+  ev.preventDefault();
+  // On accepte aussi le lien entier d'un défi
+  const saisi = $<HTMLInputElement>('seed').value.trim(),
+    s = Number(saisi.match(/partie=(\d+)/)?.[1] ?? (saisi || NaN));
   if (!Number.isInteger(s) || s < 1 || s > 999999) return dire('Entre un nombre de 1 à 999999.');
-  if (!bonne(partie(s))) return dire("Cette partie n'existe pas. Essaie un autre numéro.");
+  if (!bonne(partie(s))) return dire("Ce code ne correspond à aucune partie. Vérifie-le, ou essaie-en un autre.");
+  dire('');
   preparer(s);
 };
 
@@ -504,7 +577,7 @@ function image(ms: number) {
     chrono();
     if (reste <= 0) tempsFini();
   }
-  if (auto > 0 && !pause && !document.querySelector('dialog[open]') && (auto -= reel) <= 0) $('continuer')?.click();
+  if (auto > 0 && !document.querySelector('dialog[open]') && (auto -= reel) <= 0) avancer();
   if (voyage) {
     const v = voyage;
     v.k = Math.min(1, v.k + dt / v.duree);
@@ -524,8 +597,10 @@ function image(ms: number) {
 }
 new ResizeObserver(() => frise()).observe(F);
 
-// Un lien « ?partie=50 » ouvre la partie d'un ami ; sinon, on en tire une au hasard
+// Un lien « ?partie=50 » remplit le code de la partie d'un ami
 const demandee = Number(new URLSearchParams(location.search).get('partie'));
-if (Number.isInteger(demandee) && demandee >= 1 && demandee <= 999999 && bonne(partie(demandee))) preparer(demandee);
-else tirer();
+if (Number.isInteger(demandee) && demandee >= 1 && demandee <= 999999 && bonne(partie(demandee))) {
+  $<HTMLInputElement>('seed').value = String(demandee);
+  preparer(demandee, true);
+} else tirer(true);
 requestAnimationFrame(image);

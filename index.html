@@ -18,11 +18,15 @@
 <div id="outils"><button id="menu">Menu</button><div><span id="temps"></span><span id="droits"></span></div></div>
 <div id="loupe"><button id="plus" class="rond" aria-label="Zoomer">+</button><button id="moins" class="rond" aria-label="Dézoomer">−</button></div>
 <div id="annonce" aria-live="polite"></div><div id="bulle"></div>
-<div id="socle"><div id="bas" aria-live="polite"></div><div id="date"><div id="an"></div></div><div id="frise" role="slider" tabindex="0" aria-label="Date"></div></div>
+<div id="socle"><div id="flux" role="status" hidden><span></span><button id="passer">Passer</button></div><div id="bas" aria-live="polite"></div><div id="date"><div id="an"></div></div><div id="frise" role="slider" tabindex="0" aria-label="Date"></div></div>
+<dialog id="dtitre"><h1>Demain fut hier</h1><p id="accroche"></p><button id="nouvelle" class="fort" autofocus>Nouvelle partie</button>
+<form id="code"><label for="seed">Code de partie</label><input id="seed" autocomplete="off"><button>Rejouer</button></form><div id="msg" aria-live="polite"></div>
+<button id="aide">Comment jouer</button></dialog>
+<dialog id="daide"><h2>Comment jouer</h2><div id="etapes"></div><div class="rang"><button id="faide" class="fort">J'ai compris</button></div></dialog>
 <dialog id="daccueil"><h1>Demain fut hier</h1><p id="mission"></p><div id="tirage"></div><p id="consigne"></p><div id="niveaux"></div></dialog>
 <dialog id="dbilan"><h2 id="titreb"></h2><div id="futurs"></div><p id="compar"></p><div id="score"></div><p id="note"></p><div class="rang" id="suite"></div></dialog>
 <dialog id="dcarte"><div id="grande"></div><div class="rang"><button id="fcarte">Fermer</button></div></dialog>
-<dialog id="dmenu"><h2>La partie</h2><dl id="infos"></dl><div class="rang"><label for="seed">Numéro</label><input id="seed" inputmode="numeric"><button id="aller">Jouer cette partie</button></div><div id="msg" aria-live="polite"></div><div class="rang"><button id="autre">Tirer une autre partie</button><button id="son"></button><button id="fmenu" class="fort" autofocus>Reprendre</button></div><small id="version"></small></dialog>
+<dialog id="dmenu"><h2>La partie</h2><dl id="infos"></dl><div class="rang"><button id="accueil">Accueil</button><button id="maide">Comment jouer</button><button id="son"></button><button id="fmenu" class="fort" autofocus>Reprendre</button></div><small id="version"></small></dialog>
 <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

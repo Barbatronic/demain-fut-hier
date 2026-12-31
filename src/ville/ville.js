@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { affiche, aller, alt, courant, libre, lu, p, t } from '../jeu';
+import { affiche, aller, alt, courant, libre, lu, p, t, visitable } from '../jeu';
 import { $, borne, calme, doux, mel } from '../outils';
 import { tracer } from './dessin';
 // La ville : des blocs séparés par des rues, un bâtiment par idée. Tout se lit dans « affiche » (les cinq grandeurs) et dans les événements passés.
@@ -201,6 +201,6 @@ function survol(ev){souris.set(ev.clientX/innerWidth*2-1,1-ev.clientY/innerHeigh
 const doigts=new Map;let ecart=0,pince=false
 C.onpointerdown=ev=>{doigts.set(ev.pointerId,ev);if(doigts.size===2){pince=true;ecart=0}}
 C.onpointermove=ev=>{if(doigts.has(ev.pointerId))doigts.set(ev.pointerId,ev);if(doigts.size===2){const[a,b]=[...doigts.values()],d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);if(ecart)zoomer(d/ecart,(a.clientX+b.clientX)/2,(a.clientY+b.clientY)/2);ecart=d}else if(!pince)survol(ev)}
-C.onpointerup=ev=>{doigts.delete(ev.pointerId);if(pince){if(!doigts.size)pince=false;return}survol(ev);if(vise&&libre()&&!vise.x.acc&&vise.x.an>=p.debut){$('bulle').style.visibility='hidden';aller(vise.x.an)}}
+C.onpointerup=ev=>{doigts.delete(ev.pointerId);if(pince){if(!doigts.size)pince=false;return}survol(ev);if(vise&&visitable(vise.x)&&vise.x.an>=p.debut){$('bulle').style.visibility='hidden';aller(vise.x.an)}}
 C.onpointercancel=ev=>{doigts.delete(ev.pointerId);if(!doigts.size)pince=false};C.onpointerleave=()=>{vise=null;$('bulle').style.visibility='hidden'}
 export{BL,BO,BR,C,CR,EAU,FX,ME,MODELES,NO,OR,R,RO,TO,VE,VF,arbre,barre,caisse,cam,corps,dalle,dessiner,fin,flot,fondre,gr,maison,pc,pelouse,perso,poser,rendu,rond,scene,treillis,vitre}

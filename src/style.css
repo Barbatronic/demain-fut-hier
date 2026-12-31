@@ -81,3 +81,16 @@ h1{font:400 clamp(34px,7vw,54px)/1 var(--affiche);text-align:center;margin:0 0 1
 #bas,#bas:empty{height:min(300px,37vh);min-height:0;overflow-y:auto}}
 @media(max-width:760px){#titreb{font-size:22px;padding:0 14px}#bas,#bas:empty{height:min(326px,39vh)}#recit.petit{grid-template-columns:62px minmax(0,1fr)}#choix button{min-height:0;padding:0 8px}#choix{gap:4px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+/* Page d'ouverture et aide */
+#dtitre{width:min(560px,calc(100% - 24px));padding:20px 24px 24px;text-align:center}#dtitre::backdrop{background:#0e2b3340}#accroche{font-size:19px;margin:0 auto 20px;max-width:24em}
+#dtitre>button{display:block;width:min(300px,100%);margin:0 auto}#nouvelle{font-size:21px;min-height:58px}#code{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 10px;margin:22px 0 4px;font-family:var(--titre);font-weight:600}#msg{margin-bottom:8px}
+#daide{width:min(600px,calc(100% - 24px))}#daide h2{text-align:center;font-size:28px}#etapes h3{font:700 18px/1.2 var(--titre);color:#8a5c14;margin:14px 0 3px}#etapes p{margin:0}#daide .rang{justify-content:center}
+/* Bandeau de la première lecture */
+#flux{position:fixed;z-index:2;left:130px;right:540px;bottom:calc(var(--h,150px) + 24px);display:flex;align-items:center;gap:16px;max-width:620px;background:var(--petrole);color:#f1e3bd;border:1px solid var(--or);outline:2px solid var(--petrole);padding:10px 12px 10px 18px;font-size:15px;line-height:1.35}
+#flux span{flex:1}#flux b{display:block;font:700 18px/1.2 var(--titre);color:#f6e2ae;margin-bottom:3px}#flux b::before{content:'';display:inline-block;width:10px;height:10px;margin-right:9px;border-radius:50%;background:#ffc83d;animation:battre 1s ease-in-out infinite alternate}@keyframes battre{to{opacity:.25}}#flux button{color:var(--encre)}
+#recit.eclair{min-height:122px}
+/* Revoir la partie : une version de l'histoire par bouton */
+#versions{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;padding:3px}#versions button{flex:none;min-height:0;padding:2px 6px 0;font-size:15px}#versions small{display:block;font:500 13px/1.2 Figtree,sans-serif}#versions [aria-pressed=true]{border-image-source:url(/deco/bouton-choisi.svg)}#recit.vide{display:block}
+@media(min-width:761px) and (max-width:1080px){#flux{left:20px;right:auto;bottom:auto;top:150px;width:300px;flex-wrap:wrap}#flux span{flex:1 1 100%}}
+@media(max-width:760px){#flux{position:absolute;left:10px;right:10px;bottom:auto;top:10px;gap:8px;font-size:14px;padding:8px 6px 8px 12px;max-width:none}#flux b{font-size:16px}#flux:not([hidden])~#bas{padding-top:112px}#dtitre{padding:12px 8px}#versions{margin-bottom:6px}#bas #versions+#recit+.rang{margin-top:4px;gap:4px}#bas .rang button{padding-inline:8px}}
+@media(prefers-reduced-motion:reduce){#flux b::before{animation:none!important}}

@@ -36,7 +36,7 @@ export const NEUFS: Record<string, string> = {
   dernier01: 'urne',
   dernier12: 'grandroue',
 };
-const carte = (img: string, an = 0, b?: But) =>
+export const carte = (img: string, an = 0, b?: But) =>
   `<span class="carte${b ? ' futur' : ''}"${an ? ` style="filter:${patine(an)}"` : ''}><span class="vue"><img src="cartes/${img}.svg" alt=""></span><img class="cadre" src="deco/${b ? 'tarot' : 'evenement'}.svg" alt="">${b ? `<span class="num">${b.num}</span><span class="nom${b.nom.length > 17 ? ' long' : ''}">${b.nom}</span>` : ''}</span>`;
 export const tarot = (b: But) => carte(b.id, 0, b);
 const DOS = '<img class="dos-carte" src="deco/dos.svg" alt="">';
@@ -176,7 +176,7 @@ export function majCartes() {
     el.firstElementChild!.innerHTML = DOS + tarot(p.buts[i]);
     n.textContent = c + ' %';
     el.setAttribute('aria-label', `${p.buts[i].nom}, ${c} %. Agrandir`);
-    if (av != null && phase !== 'retour') {
+    if (av != null && phase !== 'retour' && phase !== 'revue') {
       n.className = c > av ? 'monte' : 'baisse';
       clearTimeout(repos[i]);
       repos[i] = window.setTimeout(() => (n.className = ''), 1300);
